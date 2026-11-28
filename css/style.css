@@ -207,3 +207,9 @@ body .nav.open .links a.active{color:var(--accent)}
 .stat-link:hover,.stat-link:focus-visible{transform:translateY(-3px);outline:none}
 .stat-link:hover span,.stat-link:focus-visible span{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .stat-link:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+
+/* Problems solved card (Skills section) */
+.ps-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.ps-list a{display:flex;justify-content:space-between;gap:16px;padding:10px 12px;border-radius:8px;font-size:.95rem}
+.ps-list a:hover{background:var(--soft);color:var(--accent)}
+.ps-list b{color:var(--accent);font-weight:700}

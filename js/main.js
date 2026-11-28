@@ -95,12 +95,22 @@
       '<div class="about"><div class="rv">' + left + '</div>' + (facts ? '<div class="card facts rv">' + facts + '</div>' : '') + '</div>');
   }
 
+  function solvedCardHTML(){
+    if (!solved.length) return '';
+    var sum = solved.reduce(function(n, s){ return n + (parseInt(s.count, 10) || 0); }, 0);
+    return '<div class="card rv"><h3>' + icon('code') + 'Problems solved <span class="cnt">' + sum + '</span></h3><ul class="ps-list">' +
+      solved.map(function(s){
+        return '<li><a href="' + esc(link(s.url)) + '" target="_blank" rel="noopener noreferrer"><span>' + esc(s.site) + '</span><b>' +
+          (parseInt(s.count, 10) || 0) + '</b></a></li>';
+      }).join('') + '</ul></div>';
+  }
+
   function skillsHTML(){
-    if (!skillCount) return '';
+    if (!skillCount && !solved.length) return '';
     return section('skills', 'Skills', 'What I work with', '<div class="skillgroups">' +
       skillGroups.filter(function(g){ return arr(g.items).length; }).map(function(g){
         return '<div class="card rv"><h3>' + icon('code') + esc(g.group) + '</h3>' + chips(g.items) + '</div>';
-      }).join('') + '</div>');
+      }).join('') + solvedCardHTML() + '</div>');
   }
 
   function eduHTML(){
