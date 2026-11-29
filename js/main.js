@@ -459,7 +459,7 @@
       '&body=' + encodeURIComponent(m + (n ? '\n\n- ' + n : ''));
   });
 
-  /* ---------- problems solved menu (counts come from data.js) ---------- */
+  /* ---------- problems solved menu (opens/closes; numbers are refreshed live below) ---------- */
   (function(){
     var btn = document.getElementById('solvedBtn'), menu = document.getElementById('solvedMenu'), total = document.getElementById('solvedTotal');
     if (!btn || !menu) return;
@@ -477,6 +477,76 @@
     });
     document.addEventListener('click', function(e){ if (!menu.hidden && !menu.contains(e.target)) setOpen(false); });
     document.addEventListener('keydown', function(e){ if (e.key === 'Escape') setOpen(false); });
+  })();
+
+  /* ---------- live problems-solved refresh ----------
+     1) the page first shows the numbers from js/stats.js (saved by the GitHub Action)
+     2) it then pulls the newest saved copy straight from GitHub (stats.json), no redeploy needed
+     3) it then asks LeetCode / GeeksforGeeks directly and shows the real current number
+     If any step fails, the numbers already on screen simply stay. */
+  (function(){
+    if (!solved.length || !window.fetch) return;
+
+    function num(v){ var n = Number(v); if (!isFinite(n) || Math.floor(n) !== n || n < 0) throw new Error('bad number'); return n; }
+    function getJSON(url, ms){
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function(){ if (ctl) ctl.abort(); }, ms || 8000);
+      return fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function(r){
+        clearTimeout(timer);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }, function(e){ clearTimeout(timer); throw e; });
+    }
+    function firstOf(tries){ return tries.reduce(function(p, fn){ return p.catch(fn); }, Promise.reject()); }
+
+    var providers = {
+      leetcode: function(u){ return firstOf([
+        function(){ return getJSON('https://leetcode-api-faisalshohag.vercel.app/' + u).then(function(j){ return num(j.totalSolved); }); },
+        function(){ return getJSON('https://alfa-leetcode-api.onrender.com/' + u + '/solved', 15000).then(function(j){ return num(j.solvedProblem); }); },
+        function(){ return getJSON('https://leetcode-stats-api.herokuapp.com/' + u).then(function(j){ return num(j.totalSolved); }); }
+      ]); },
+      gfg: function(u){ return firstOf([
+        function(){ return getJSON('https://authapi.geeksforgeeks.org/api-get/user-profile-info/?handle=' + u).then(function(j){ return num(j.data && j.data.total_problems_solved); }); },
+        function(){ return getJSON('https://geeks-for-geeks-api.vercel.app/' + u).then(function(j){ return num(j.info && j.info.totalProblemsSolved); }); }
+      ]); }
+    };
+
+    var counts = {};
+    solved.forEach(function(s){ counts[s.site] = parseInt(s.count, 10) || 0; });
+
+    function paint(){
+      var total = 0;
+      solved.forEach(function(s){ total += counts[s.site] || 0; });
+      Array.prototype.forEach.call(document.querySelectorAll('.solved-row'), function(r){
+        var site = r.querySelector('span'), b = r.querySelector('b');
+        if (site && b && counts.hasOwnProperty(site.textContent)){ b.textContent = counts[site.textContent]; r.setAttribute('data-count', counts[site.textContent]); }
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('.ps-list li a'), function(a){
+        var site = a.querySelector('span'), b = a.querySelector('b');
+        if (site && b && counts.hasOwnProperty(site.textContent)) b.textContent = counts[site.textContent];
+      });
+      var t = document.getElementById('solvedTotal'); if (t) t.textContent = total;
+      var list = document.querySelector('.ps-list'), card = list && list.closest ? list.closest('.card') : null, cnt = card && card.querySelector('.cnt');
+      if (cnt) cnt.textContent = total;
+    }
+
+    /* step 2: newest copy saved by the GitHub Action (works even before the site redeploys) */
+    var m = String((D.profile && D.profile.siteUrl) || '').match(/https?:\/\/([^.\/]+)\.github\.io\/([^\/?#]+)/i);
+    var snapshot = m ? 'https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/main/js/stats.json' : 'js/stats.json';
+    getJSON(snapshot).then(function(j){
+      var c = (j && j.counts) || {}, changed = false;
+      solved.forEach(function(s){ var n = parseInt(c[s.site], 10); if (!isNaN(n) && n !== counts[s.site]){ counts[s.site] = n; changed = true; } });
+      if (changed) paint();
+    }).catch(function(){}).then(function(){
+      /* step 3: ask each site directly */
+      solved.forEach(function(s){
+        var url = String(s.url || ''), fn, u;
+        if (/leetcode\.com/i.test(url)){ fn = providers.leetcode; u = (url.match(/leetcode\.com\/(?:u\/)?([^\/?#]+)/i) || [])[1]; }
+        else if (/geeksforgeeks\.org/i.test(url)){ fn = providers.gfg; u = (url.match(/geeksforgeeks\.org\/(?:profile|user)\/([^\/?#]+)/i) || [])[1]; }
+        if (!fn || !u) return;
+        fn(encodeURIComponent(u)).then(function(n){ counts[s.site] = n; paint(); }).catch(function(){});
+      });
+    });
   })();
 
   var yr = document.getElementById('yr');

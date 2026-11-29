@@ -11,6 +11,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 
 const DATA = new URL('../js/data.js', import.meta.url)
 const OUT = new URL('../js/stats.js', import.meta.url)
+const OUT_JSON = new URL('../js/stats.json', import.meta.url)
 const UA = 'Mozilla/5.0 (compatible; portfolio-stats-updater)'
 
 async function get(url, options = {}) {
@@ -76,6 +77,7 @@ try {
 }
 
 let changed = false
+try { await readFile(OUT_JSON, 'utf8') } catch { changed = true } // make sure stats.json exists
 for (const s of solved) {
   const url = String(s.url || '')
   let fn, user
@@ -107,7 +109,8 @@ if (changed) {
     '/* Written automatically by scripts/update-stats.mjs. Do not edit. */\nwindow.PORTFOLIO_STATS = ' +
       JSON.stringify(out, null, 2) + ';\n'
   )
-  console.log('js/stats.js updated')
+  await writeFile(OUT_JSON, JSON.stringify(out, null, 2) + '\n')
+  console.log('js/stats.js and js/stats.json updated')
 } else {
   console.log('No change')
 }
