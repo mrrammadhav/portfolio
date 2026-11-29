@@ -51,6 +51,12 @@
   /* ---------- page sections built from data.js ---------- */
   var skillGroups = arr(D.skills), certs = arr(D.certifications), edu = arr(D.education);
   var solved = arr(D.solved).filter(function(s){ return link(s.url) && String(s.url).indexOf('YOUR_') < 0; });
+  /* live counts written daily by the GitHub Action into js/stats.js; data.js counts are the fallback */
+  var live = (window.PORTFOLIO_STATS && window.PORTFOLIO_STATS.counts) || {};
+  solved.forEach(function(s){
+    var n = parseInt(live[s.site], 10);
+    if (!isNaN(n)) s.count = n;
+  });
   var skillCount = skillGroups.reduce(function(n, g){ return n + arr(g.items).length; }, 0);
 
   function heroHTML(){
