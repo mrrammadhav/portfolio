@@ -2,30 +2,48 @@ name: Update problems-solved counts
 
 on:
   schedule:
-    - cron: '0 2 * * *'   # every day
-  workflow_dispatch:       # lets you run it by hand from the Actions tab
+    # GitHub cron is always UTC. 04:00 UTC = 9:30 AM India time (IST, UTC+5:30), every day.
+    # GitHub can start scheduled runs a few minutes late when it is busy.
+    - cron: '0 4 * * *'
+  workflow_dispatch:         # "Run workflow" button in the Actions tab
+  push:
+    paths:
+      - '.github/workflows/update-stats.yml'   # runs once whenever you upload this file, so you can see it work
 
 permissions:
   contents: write
+
+concurrency:
+  group: update-stats
+  cancel-in-progress: false
 
 jobs:
   update:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
       - name: Fetch latest counts
         run: node scripts/update-stats.mjs
-      - name: Save to the repo if changed
+
+      - name: Show result
+        run: cat js/stats.js
+
+      - name: Save to the repo
         run: |
-          if [ -n "$(git status --porcelain js/stats.js)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add js/stats.js
-            git commit -m "chore: update problems-solved counts"
-            git push
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add js/stats.js
+          if git diff --cached --quiet; then
+            echo "Nothing to save"
           else
-            echo "No change in counts"
+            git commit -m "chore: update problems-solved counts"
+            git pull --rebase origin main
+            git push origin HEAD:main
           fi
