@@ -8,6 +8,14 @@ Everything on the site comes from **one file: `js/data.js`**. Edit it, upload it
 
 `js/data.js` holds: name and headline, about, skills, education, certifications, problems-solved counts, resume details and projects. The Projects / Certifications / Skills / Problems Solved numbers at the top are counted automatically. If you delete a whole section's data, that section and its menu link disappear.
 
+## Problems-solved count (updates itself)
+
+A GitHub Action (`.github/workflows/update-stats.yml`) reads your LeetCode and GeeksforGeeks profile links from `js/data.js` and saves the counts to `js/stats.js` **every day at 9:30 AM India time** (04:00 UTC). It also runs once whenever you upload that workflow file, and you can run it by hand: **Actions tab → Update problems-solved counts → Run workflow**.
+
+If a run fails to save, go to **Settings → Actions → General → Workflow permissions** and choose **Read and write permissions**. Also make sure the `.github` folder was really uploaded (hidden folders are skipped by some drag-and-drop uploads). Use **Add file → Create new file** and type `.github/workflows/update-stats.yml` as the name if needed.
+
+The website also asks LeetCode / GeeksforGeeks directly each time it opens, so a visitor normally sees the real current number.
+
 ## Add a project tile
 
 Each tile shows: **title, description, tech, tools, AI tools, live project** and **source code**. Live project and Source code are buttons that open the real links.
@@ -72,6 +80,9 @@ If a tile does not appear, open your site with `?check` at the end (for example 
 | File | What it is |
 |---|---|
 | `js/data.js` | **All your details. The only file you edit.** |
+| `js/stats.js` | Problems-solved counts, written automatically by the Action. Do not edit. |
+| `scripts/update-stats.mjs` | The script the Action runs |
+| `.github/workflows/update-stats.yml` | The daily 9:30 AM schedule |
 | `index.html` | Page shell |
 | `js/main.js` | Builds the page from data.js, fetches READMEs, menu, dark mode, effects |
 | `css/style.css` | Colours, fonts, layout and animations |

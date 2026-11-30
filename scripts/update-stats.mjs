@@ -2,7 +2,7 @@
 // problems-solved count from each public profile, and saves them to js/stats.js.
 // The website reads js/stats.js and shows those numbers instead of the ones in data.js.
 //
-// Runs automatically every day (see .github/workflows/update-stats.yml).
+// Runs automatically every day at 9:30 AM IST (see .github/workflows/update-stats.yml).
 // If a site can't be reached, the previous number is kept.
 //
 // Run by hand:  node scripts/update-stats.mjs
@@ -11,7 +11,6 @@ import { readFile, writeFile } from 'node:fs/promises'
 
 const DATA = new URL('../js/data.js', import.meta.url)
 const OUT = new URL('../js/stats.js', import.meta.url)
-const OUT_JSON = new URL('../js/stats.json', import.meta.url)
 const UA = 'Mozilla/5.0 (compatible; portfolio-stats-updater)'
 
 async function get(url, options = {}) {
@@ -77,7 +76,6 @@ try {
 }
 
 let changed = false
-try { await readFile(OUT_JSON, 'utf8') } catch { changed = true } // make sure stats.json exists
 for (const s of solved) {
   const url = String(s.url || '')
   let fn, user
@@ -102,15 +100,13 @@ for (const s of solved) {
   }
 }
 
-if (changed) {
-  const out = { counts: stats, updated: new Date().toISOString().slice(0, 10) }
-  await writeFile(
-    OUT,
-    '/* Written automatically by scripts/update-stats.mjs. Do not edit. */\nwindow.PORTFOLIO_STATS = ' +
-      JSON.stringify(out, null, 2) + ';\n'
-  )
-  await writeFile(OUT_JSON, JSON.stringify(out, null, 2) + '\n')
-  console.log('js/stats.js and js/stats.json updated')
-} else {
-  console.log('No change')
-}
+// Always write the file (even if the numbers are the same) so each run leaves a fresh timestamp.
+// That makes every run visible in the repo and keeps the repo "active", so GitHub never switches
+// the daily schedule off after 60 quiet days.
+const out = { counts: stats, updated: new Date().toISOString().slice(0, 19) + 'Z' }
+await writeFile(
+  OUT,
+  '/* Written automatically by scripts/update-stats.mjs. Do not edit. */\nwindow.PORTFOLIO_STATS = ' +
+    JSON.stringify(out, null, 2) + ';\n'
+)
+console.log(changed ? 'Counts changed: js/stats.js updated' : 'Counts unchanged: timestamp refreshed')

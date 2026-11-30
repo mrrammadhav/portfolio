@@ -481,7 +481,7 @@
 
   /* ---------- live problems-solved refresh ----------
      1) the page first shows the numbers from js/stats.js (saved by the GitHub Action)
-     2) it then pulls the newest saved copy straight from GitHub (stats.json), no redeploy needed
+     2) it then pulls the newest saved copy straight from GitHub (js/stats.js), no redeploy needed, and only uses it if it is newer
      3) it then asks LeetCode / GeeksforGeeks directly and shows the real current number
      If any step fails, the numbers already on screen simply stay. */
   (function(){
@@ -495,6 +495,15 @@
         clearTimeout(timer);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
+      }, function(e){ clearTimeout(timer); throw e; });
+    }
+    function fetchText(url, ms){
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function(){ if (ctl) ctl.abort(); }, ms || 8000);
+      return fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function(r){
+        clearTimeout(timer);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
       }, function(e){ clearTimeout(timer); throw e; });
     }
     function firstOf(tries){ return tries.reduce(function(p, fn){ return p.catch(fn); }, Promise.reject()); }
@@ -530,11 +539,15 @@
       if (cnt) cnt.textContent = total;
     }
 
-    /* step 2: newest copy saved by the GitHub Action (works even before the site redeploys) */
+    /* step 2: newest copy saved by the GitHub Action (js/stats.js on GitHub; works before the site redeploys).
+       It is used only if it is newer than the copy this page loaded, so an old copy can never win. */
     var m = String((D.profile && D.profile.siteUrl) || '').match(/https?:\/\/([^.\/]+)\.github\.io\/([^\/?#]+)/i);
-    var snapshot = m ? 'https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/main/js/stats.json' : 'js/stats.json';
-    getJSON(snapshot).then(function(j){
-      var c = (j && j.counts) || {}, changed = false;
+    var snapshot = m ? 'https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/main/js/stats.js' : 'js/stats.js';
+    var localStamp = String((window.PORTFOLIO_STATS && window.PORTFOLIO_STATS.updated) || '');
+    fetchText(snapshot).then(function(txt){
+      var j = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+      if (String(j.updated || '') < localStamp) return;
+      var c = j.counts || {}, changed = false;
       solved.forEach(function(s){ var n = parseInt(c[s.site], 10); if (!isNaN(n) && n !== counts[s.site]){ counts[s.site] = n; changed = true; } });
       if (changed) paint();
     }).catch(function(){}).then(function(){
