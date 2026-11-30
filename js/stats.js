@@ -4,5 +4,5 @@ window.PORTFOLIO_STATS = {
     "GeeksforGeeks": 17,
     "LeetCode": 6
   },
-  "updated": "2026-11-30"
+  "updated": "2026-11-30T13:04:14Z"
 };
