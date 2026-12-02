@@ -2,7 +2,7 @@
 window.PORTFOLIO_STATS = {
   "counts": {
     "GeeksforGeeks": 17,
-    "LeetCode": 6
+    "LeetCode": 8
   },
-  "updated": "2026-12-01T05:58:07Z"
+  "updated": "2026-12-02T05:55:35Z"
 };
