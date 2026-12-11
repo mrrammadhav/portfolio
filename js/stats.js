@@ -1,8 +1,8 @@
 /* Written automatically by scripts/update-stats.mjs. Do not edit. */
 window.PORTFOLIO_STATS = {
   "counts": {
-    "GeeksforGeeks": 22,
-    "LeetCode": 11
+    "GeeksforGeeks": 24,
+    "LeetCode": 12
   },
-  "updated": "2026-12-10T19:01:12Z"
+  "updated": "2026-12-11T20:16:46Z"
 };
