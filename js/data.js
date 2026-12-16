@@ -58,7 +58,8 @@ window.PORTFOLIO_DATA = {
 
   /* ---------- Certifications ---------- */
   certifications: [
-    { name: "Deep Learning for Developers", issuer: "Infosys", date: "September 21, 2026", url: "" }
+    { name: "Deep Learning for Developers", issuer: "Infosys", date: "September 21, 2026", url: "" },
+    { name: "AI Prompts: Prompting Techniques", issuer: "", date: "December 8, 2026", url: "assets/certificates/ai-prompting-techniques.pdf" }
   ],
 
   /* ---------- Problems solved (total is calculated automatically) ---------- */

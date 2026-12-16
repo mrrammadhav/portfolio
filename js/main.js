@@ -23,7 +23,7 @@
     });
   }
   function arr(a){ return Array.isArray(a) ? a : []; }
-  function link(u){ u = String(u || '').trim(); return /^https?:\/\//i.test(u) ? u : ''; }
+  function link(u){ u = String(u || '').trim(); return /^(https?:\/\/|assets\/)/i.test(u) ? u : ''; }
 
   var PATHS = {
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
